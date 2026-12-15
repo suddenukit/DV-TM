@@ -1,0 +1,4 @@
+[submodule "focusfun_public"]
+	path = focusfun_public
+	url = git@gitlab.com:mj66/focusfun_public.git
+	branch = main

@@ -1,0 +1,42 @@
+# Raw data
+*.mat
+*.hdf5
+*.h5
+*.uff
+*.dat
+
+# MATLAB generated files
+*.fig
+*.asv
+*.mex*
+*.slxc
+slprj/
+
+# Experiment outputs
+/output/
+/tmp/
+*.log
+
+# Local environment
+/.vscode/
+/.codex/
+/.agents/
+
+# Reference papers
+*.pdf
+
+# Third-party repositories
+/USTB/
+/Ali_CurvilinearAngularSpectrumMethod/
+/Ali_DistributedAberrationCorrection/
+/FourierDomainBeamformer-main/
+/Copy_of_DV_das_quick_est_clean/
+
+# BentoBox dependencies
+/bentobox-master/bentobox-master/field_ii_win64/
+/bentobox-master/bentobox-master/focusfun_public/
+
+# System files
+Thumbs.db
+.DS_Store
+*.baiduyun.uploading.cfg
