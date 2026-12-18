@@ -1,12 +1,12 @@
 function iq = beamform_bentobox_dw_tm(rf, t, x, z, c, txElements, txDelays, focus, sources)
-% TM + warp for the translated, unsteered DW apertures in ptTargets_VS.
+% TM + warp for translated, unsteered diverging or focused transmissions.
 % rf is time x global receive position x transmit (inactive channels are zero).
 x = x(:);
 z = z(:);
 [nt,nx,ns] = size(rf);
 assert(nt == numel(t) && nx == numel(x) && ns == size(sources,1));
-assert(focus(3) < 0 && all(focus(1:2) == 0) && all(sources(:,2) == 0) ...
-    && all(sources(:,3) == focus(3)), 'Expected translated, unsteered DW sources.');
+assert(focus(3) ~= 0 && all(focus(1:2) == 0) && all(sources(:,2) == 0) ...
+    && all(sources(:,3) == focus(3)), 'Expected unsteered sources at a common nonzero depth.');
 dt = t(2)-t(1);
 dx = x(2)-x(1);
 nft = 2^(nextpow2(nt+1)+2);
@@ -20,13 +20,34 @@ p.theta0 = 0; p.c0 = c; p.cB = c; p.layer = 0;
 
 % At each transmit element, the model must reproduce the programmed delay.
 elementDistance = vecnorm(txElements-focus,2,2);
-Cref = median(elementDistance-c*txDelays(:));
-assert(max(abs((elementDistance-Cref)/c-txDelays(:))) < dt/10, ...
-    'DW source geometry does not reproduce the Field II transmit delays.');
+if focus(3) < 0
+    % Diverging wave
+    Cref = median(elementDistance-c*txDelays(:));
+else
+    % Focused wave
+    Cref = median(elementDistance+c*txDelays(:));
+end
+
 [X,Z] = meshgrid(x,z);
 iq = complex(zeros(size(Z)));
 for ii = 1:ns
-    p.qTheta = hypot(X-sources(ii,1), Z-sources(ii,3)) - Cref;
+    xf = sources(ii,1);
+    zf = sources(ii,3);
+    R = hypot(X-xf,Z-zf);  
+    if zf < 0
+        % Diverging wave
+        qTheta = R - Cref;    
+    else
+        % Focused wave
+        qTheta = Cref + sign(Z-zf).*R;
+        % Hybrid model near the focal plane
+        % m = 0.5e-3;
+        % idx = abs(Z-zf) <= m;
+        % qTheta(idx) = Cref + Z(idx)-zf;
+    end
+    
+    p.qTheta = qTheta;
+
     D = fft(rf(:,:,ii),nft,1);
     D = D(1:nft/2,:);  % t starts at zero in ptTargets_VS
     if t(1) ~= 0

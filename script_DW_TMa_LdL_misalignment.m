@@ -203,7 +203,7 @@ Cref = median(elementPath(active) - c1*txDelay(active));
 qAcq = b*phi + L(r) - Cref;
 params.qTheta = qAcq;
 
-[IQdata1,D_F_Kx,params] = f_LayerTMa_BdB1(D_F_Kx,params);
+[IQdata1,D_F_Kx,params] = f_LayerTMa_BdB1_DW(D_F_Kx,params);
 
 
 % Reconstruct within layer2 (steel)

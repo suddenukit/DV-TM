@@ -182,28 +182,42 @@ params.zAdj = zAdj1;                % depth adjustment
 params.zOffset = zOffset;           % zero-depth offset
 params.z_axis = z1_axis;            % current layer depth axis
 params.Nz = Nz1;
-% qTheta
+
+%% Transmit propagation model
 th = params.theta0;            % Current angle; scalar
 a = pipe_IR - standoff;        % Nominal design centre
 b = pipe_IR*sin(th);
-L = @(r) sqrt(r.^2-b^2) + b*asin(b./r);
+xc = -dx/2;     % Transmit design centre
 
+% Imaging grid
 [X,Z] = meshgrid(params.x_axis(:).',params.z_axis(:));
-r = hypot(X,Z+a);
-phi = atan2(X,Z+a);
+% Polar coordinates
+r = hypot(X-xc,Z+a);
+phi = atan2(X-xc,Z+a);
 
+% Local ray direction
+psi = phi + asin(b./r);
+
+% Distance from virtual source to imaging point
+distanceVS = sqrt(r.^2-b^2);
+
+% Reference distance from TX delays
 xe = params.x_axis(:);
-re = hypot(xe,a);
-elementPath = b*atan2(xe,a) + L(re);
+re = hypot(xe-xc,a);
+phie = atan2(xe-xc,a);
+psie = phie + asin(b./re);
+
+elementPath = b*psie + sqrt(re.^2-b^2);
 Cref = median(elementPath(active) - c1*txDelay(active));
 
-qAcq = b*phi + L(r) - Cref;
-params.qTheta = qAcq;
+% Effective transmit distance
+qTheta = b*psi + distanceVS - Cref;
+params.qTheta = qTheta;
 
 [IQdata1,D_F_Kx,params] = f_LayerTMa_BdB1_DW(D_F_Kx,params);
 
 % Reconstruct within layer2 (steel)
-centerTxTime = (L(a) - Cref)/c1;
+centerTxTime = interp1(x_axis,txDelay,0,'spline');
 D_F_Kx = D_F_Kx .* exp(1i*2*pi*F(:,1)*centerTxTime);
 params.theta0 = params.theta;       % incidence angle
 params.layer = layer2;              % current layer size
